@@ -1,0 +1,58 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: flashreserve-api-keda
+  namespace: default
+  labels:
+    app: flashreserve-api
+    tier: api-gateway
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: flashreserve-api
+  minReplicaCount: 2
+  maxReplicaCount: 20
+  pollingInterval: 5      # Fast metric evaluation every 5 seconds
+  cooldownPeriod: 180     # 180-second scale-down stabilization window to avoid thrashing
+  fallback:
+    failureThreshold: 3
+    replicas: 4
+  triggers:
+    # -------------------------------------------------------------------------
+    # Trigger: Prometheus Incoming Requests Per Second (RPS)
+    # Target Threshold: 350 requests/sec per pod
+    # -------------------------------------------------------------------------
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus-k8s.monitoring.svc.cluster.local:9090
+        metricName: http_requests_total
+        query: sum(rate(http_requests_total[1m]))
+        threshold: "350"
+        activationThreshold: "50"
+  advanced:
+    horizontalPodAutoscalerConfig:
+      name: keda-hpa-flashreserve-api
+      behavior:
+        # Instant scale-up (0s stabilization window, 100% step increase for flash-sale rushes)
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          selectPolicy: Max
+          policies:
+            - type: Percent
+              value: 100
+              periodSeconds: 15
+            - type: Pods
+              value: 4
+              periodSeconds: 15
+        # Conservative scale-down (180s stabilization window to eliminate flapping)
+        scaleDown:
+          stabilizationWindowSeconds: 180
+          selectPolicy: Min
+          policies:
+            - type: Percent
+              value: 25
+              periodSeconds: 60
+            - type: Pods
+              value: 2
+              periodSeconds: 60

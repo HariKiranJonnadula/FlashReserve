@@ -1,0 +1,102 @@
+version: '3.8'
+
+services:
+  # 1. PostgreSQL Relational Persistence Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: flashreserve_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: flashreserve
+      POSTGRES_PASSWORD: flashreserve_secret
+      POSTGRES_DB: flashreserve_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flashreserve -d flashreserve_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. Redis In-Memory Concurrency & Pub/Sub Store
+  redis:
+    image: redis:7-alpine
+    container_name: flashreserve_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 3. FlashReserve API Gateway (NestJS + WebSockets)
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: flashreserve_api
+    restart: always
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://flashreserve:flashreserve_secret@postgres:5432/flashreserve_db?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: super-secure-flash-reserve-jwt-secret-key-change-in-production-12345
+      JWT_EXPIRES_IN: 24h
+      HOLD_DURATION_SECONDS: 600
+      MAX_HOLD_DURATION_SECONDS: 600
+      RATE_LIMIT_WINDOW_SECONDS: 60
+      RATE_LIMIT_MAX_REQUESTS: 100
+      HOLD_RATE_LIMIT_MAX: 10
+      CONFIRM_RATE_LIMIT_MAX: 5
+      CORS_ORIGIN: "*"
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # 4. Background Expiration Worker Service
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    container_name: flashreserve_worker
+    restart: always
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://flashreserve:flashreserve_secret@postgres:5432/flashreserve_db?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # 5. React Vite Frontend (Nginx)
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: flashreserve_web
+    restart: always
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+  redis_data:

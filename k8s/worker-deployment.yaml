@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flashreserve-worker
+  namespace: default
+  labels:
+    app: flashreserve-worker
+    tier: background-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flashreserve-worker
+  template:
+    metadata:
+      labels:
+        app: flashreserve-worker
+    spec:
+      containers:
+        - name: worker
+          image: flashreserve-worker:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: flashreserve-secrets
+                  key: database-url
+            - name: REDIS_URL
+              value: "redis://redis-service:6379"
+          resources:
+            requests:
+              cpu: "150m"
+              memory: "192Mi"
+            limits:
+              cpu: "500m"
+              memory: "384Mi"

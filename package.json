@@ -1,0 +1,48 @@
+{
+  "name": "flash-reserve",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Production-quality high-concurrency flash-sale ticket reservation system",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "node apps/api/dist/main.js",
+    "dev:worker": "node apps/worker/dist/main.js",
+    "dev:web": "npm --workspace=apps/web run dev",
+    "dev": "concurrently -n \"api,worker,web\" -c \"blue,yellow,green\" \"npm run dev:api\" \"npm run dev:worker\" \"npm run dev:web\"",
+    "build": "npm --workspaces run build",
+    "test": "jest",
+    "test:unit": "jest --testPathPattern=tests/unit",
+    "test:integration": "jest --testPathPattern=tests/integration",
+    "test:concurrency": "jest --testPathPattern=tests/concurrency --runInBand",
+    "test:load": "node tests/load/run-load-test.js",
+    "test:k6": "k6 run scripts/load-test.js",
+    "test:load:suite": "node scripts/run-load-test.js",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "node --loader ts-node/esm prisma/seed.ts",
+    "db:seed": "ts-node prisma/seed.ts",
+    "lint": "eslint . --ext .ts,.tsx"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.10.1",
+    "@typescript-eslint/eslint-plugin": "^8.18.0",
+    "@typescript-eslint/parser": "^8.18.0",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.16.0",
+    "jest": "^29.7.0",
+    "prettier": "^3.4.2",
+    "prisma": "^6.0.1",
+    "ts-jest": "^29.2.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.0.1",
+    "@types/nodemailer": "^8.0.1",
+    "nodemailer": "^10.0.10"
+  }
+}
