@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '../services/api';
 import {
   Server,
   Cpu,
@@ -72,7 +73,7 @@ export const K8sScalingPage: React.FC = () => {
 
   const fetchState = async () => {
     try {
-      const res = await axios.get('/api/v1/cluster/scaling-state');
+      const res = await axios.get(`${API_BASE_URL}/cluster/scaling-state`);
       const clusterData = res.data?.data || res.data;
       if (clusterData && Array.isArray(clusterData.pods)) {
         setState(clusterData);
@@ -147,7 +148,7 @@ export const K8sScalingPage: React.FC = () => {
     setUserSlider(users);
     setIsApplyingLoad(true);
     try {
-      const res = await axios.post('/api/v1/cluster/simulate-load', {
+      const res = await axios.post(`${API_BASE_URL}/cluster/simulate-load`, {
         concurrentUsers: users,
       });
       const clusterData = res.data?.data || res.data;
@@ -241,7 +242,7 @@ export const K8sScalingPage: React.FC = () => {
     setRealRushCount(0);
     try {
       const requests = Array.from({ length: 40 }).map(() =>
-        axios.get('/api/v1/events').catch(() => null)
+        axios.get(`${API_BASE_URL}/events`).catch(() => null)
       );
       await Promise.all(requests);
       setRealRushCount(40);

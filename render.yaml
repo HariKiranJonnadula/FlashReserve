@@ -1,0 +1,102 @@
+version: "1"
+
+services:
+  # 1. NestJS API Gateway + Socket.IO WebSocket Server
+  - type: web
+    name: flashreserve-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: DATABASE_URL
+        fromDatabase:
+          name: flashreserve-postgres
+          property: connectionString
+      - key: DIRECT_URL
+        fromDatabase:
+          name: flashreserve-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: flashreserve-redis
+          type: keyvalue
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 24h
+      - key: HOLD_DURATION_SECONDS
+        value: 600
+      - key: MAX_HOLD_DURATION_SECONDS
+        value: 600
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: 60
+      - key: RATE_LIMIT_MAX_REQUESTS
+        value: 100
+      - key: HOLD_RATE_LIMIT_MAX
+        value: 10
+      - key: CONFIRM_RATE_LIMIT_MAX
+        value: 5
+      # Replace with your Vercel URL once deployed (e.g. https://flashreserve.vercel.app)
+      - key: CORS_ORIGIN
+        value: "*"
+
+  # 2. Redis-compatible Key Value Store (Valkey) for atomic Lua holds & Pub/Sub
+  - type: keyvalue
+    name: flashreserve-redis
+    plan: free
+    region: oregon
+    ipAllowList: []
+
+  # 3. Optional Background Worker (Expiration Sweeper + Email Notifications)
+  # NOTE: Render Background Workers require a paid plan (starter or higher).
+  # Uncomment below if deploying on a paid Render plan:
+  # - type: worker
+  #   name: flashreserve-worker
+  #   runtime: docker
+  #   dockerfilePath: ./apps/worker/Dockerfile
+  #   dockerContext: .
+  #   plan: starter
+  #   region: oregon
+  #   envVars:
+  #     - key: NODE_ENV
+  #       value: production
+  #     - key: DATABASE_URL
+  #       fromDatabase:
+  #         name: flashreserve-postgres
+  #         property: connectionString
+  #     - key: DIRECT_URL
+  #       fromDatabase:
+  #         name: flashreserve-postgres
+  #         property: connectionString
+  #     - key: REDIS_URL
+  #       fromService:
+  #         name: flashreserve-redis
+  #         type: keyvalue
+  #         property: connectionString
+  #     - key: SMTP_HOST
+  #       sync: false
+  #     - key: SMTP_PORT
+  #       value: 587
+  #     - key: SMTP_USER
+  #       sync: false
+  #     - key: SMTP_PASS
+  #       sync: false
+  #     - key: SMTP_FROM
+  #       value: "FlashReserve Tickets <tickets@flashreserve.com>"
+
+databases:
+  # PostgreSQL Database (note: free Render Postgres expires after 30 days;
+  # alternatively, remove this and set DATABASE_URL/DIRECT_URL to Supabase)
+  - name: flashreserve-postgres
+    databaseName: flashreserve_db
+    user: flashreserve
+    plan: free
+    region: oregon

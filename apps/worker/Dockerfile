@@ -22,7 +22,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 
 COPY package*.json ./
-COPY packages ./packages
+COPY --from=builder /app/packages ./packages
 COPY prisma ./prisma
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/apps/worker/dist ./apps/worker/dist

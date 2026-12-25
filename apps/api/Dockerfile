@@ -25,7 +25,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 
 COPY package*.json ./
-COPY packages ./packages
+COPY --from=builder /app/packages ./packages
+COPY tsconfig.json ./
 COPY prisma ./prisma
 COPY entrypoint.js ./
 COPY --from=builder /app/node_modules ./node_modules

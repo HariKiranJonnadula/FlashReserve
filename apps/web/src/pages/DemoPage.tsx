@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import api from '../services/api';
+import api, { API_BASE_URL } from '../services/api';
 import { getSocket } from '../websocket/socket';
 import { SeatDto, SeatStatus, SocketEventType, EventDto } from '@flash-reserve/shared-types';
 import { SurgeSimulator } from '../components/SurgeSimulator';
@@ -62,7 +62,7 @@ export const DemoPage: React.FC = () => {
       setIsLoadingEvents(true);
       try {
         // Login User A
-        const resA = await axios.post('/api/v1/auth/login', {
+        const resA = await axios.post(`${API_BASE_URL}/auth/login`, {
           email: 'user1@flashreserve.com',
           password: 'Password123!',
         });
@@ -72,7 +72,7 @@ export const DemoPage: React.FC = () => {
         setUserAId(uAId);
 
         // Login User B
-        const resB = await axios.post('/api/v1/auth/login', {
+        const resB = await axios.post(`${API_BASE_URL}/auth/login`, {
           email: 'user2@flashreserve.com',
           password: 'Password123!',
         });
@@ -109,10 +109,10 @@ export const DemoPage: React.FC = () => {
     if (!evtId) return;
     try {
       const [sResA, sResB] = await Promise.all([
-        axios.get(`/api/v1/events/${evtId}/seats`, {
+        axios.get(`${API_BASE_URL}/events/${evtId}/seats`, {
           headers: tokA ? { Authorization: `Bearer ${tokA}` } : {},
         }),
-        axios.get(`/api/v1/events/${evtId}/seats`, {
+        axios.get(`${API_BASE_URL}/events/${evtId}/seats`, {
           headers: tokB ? { Authorization: `Bearer ${tokB}` } : {},
         }),
       ]);
@@ -205,7 +205,7 @@ export const DemoPage: React.FC = () => {
     if (!selectedEventId || !tokenA) return;
     try {
       const res = await axios.post(
-        `/api/v1/events/${selectedEventId}/seats/${seat.id}/hold`,
+        `${API_BASE_URL}/events/${selectedEventId}/seats/${seat.id}/hold`,
         {},
         { headers: { Authorization: `Bearer ${tokenA}` } }
       );
@@ -224,7 +224,7 @@ export const DemoPage: React.FC = () => {
     if (!selectedEventId || !tokenA || !holdA) return;
     try {
       await axios.post(
-        `/api/v1/events/${selectedEventId}/seats/${holdA.seatId}/cancel`,
+        `${API_BASE_URL}/events/${selectedEventId}/seats/${holdA.seatId}/cancel`,
         { holdToken: holdA.holdToken },
         { headers: { Authorization: `Bearer ${tokenA}` } }
       );
@@ -240,7 +240,7 @@ export const DemoPage: React.FC = () => {
     if (!selectedEventId || !tokenB) return;
     try {
       const res = await axios.post(
-        `/api/v1/events/${selectedEventId}/seats/${seat.id}/hold`,
+        `${API_BASE_URL}/events/${selectedEventId}/seats/${seat.id}/hold`,
         {},
         { headers: { Authorization: `Bearer ${tokenB}` } }
       );
@@ -259,7 +259,7 @@ export const DemoPage: React.FC = () => {
     if (!selectedEventId || !tokenB || !holdB) return;
     try {
       await axios.post(
-        `/api/v1/events/${selectedEventId}/seats/${holdB.seatId}/cancel`,
+        `${API_BASE_URL}/events/${selectedEventId}/seats/${holdB.seatId}/cancel`,
         { holdToken: holdB.holdToken },
         { headers: { Authorization: `Bearer ${tokenB}` } }
       );
@@ -295,7 +295,7 @@ export const DemoPage: React.FC = () => {
 
     const callA: Promise<RaceOutcome> = axios
       .post(
-        `/api/v1/events/${selectedEventId}/seats/${targetSeatA.id}/hold`,
+        `${API_BASE_URL}/events/${selectedEventId}/seats/${targetSeatA.id}/hold`,
         {},
         { headers: { Authorization: `Bearer ${tokenA}` } }
       )
@@ -304,7 +304,7 @@ export const DemoPage: React.FC = () => {
 
     const callB: Promise<RaceOutcome> = axios
       .post(
-        `/api/v1/events/${selectedEventId}/seats/${targetSeatA.id}/hold`,
+        `${API_BASE_URL}/events/${selectedEventId}/seats/${targetSeatA.id}/hold`,
         {},
         { headers: { Authorization: `Bearer ${tokenB}` } }
       )

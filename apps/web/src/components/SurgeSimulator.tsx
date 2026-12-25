@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '../services/api';
 import {
   Zap,
   Flame,
@@ -97,7 +98,7 @@ export const SurgeSimulator: React.FC = () => {
   const fetchEvents = async () => {
     try {
       setIsLoading(true);
-      const res = await axios.get('/api/v1/events');
+      const res = await axios.get(`${API_BASE_URL}/events`);
       const data: EventDto[] = Array.isArray(res.data) ? res.data : res.data?.data || [];
       setEvents(data);
 
@@ -115,7 +116,7 @@ export const SurgeSimulator: React.FC = () => {
   // 2. Fetch seats for selected event
   const fetchSeats = async (eventId: string) => {
     try {
-      const res = await axios.get(`/api/v1/events/${eventId}/seats`);
+      const res = await axios.get(`${API_BASE_URL}/events/${eventId}/seats`);
       const seatList: SeatDto[] = Array.isArray(res.data) ? res.data : res.data?.data || [];
       setSeats(seatList);
 
@@ -143,7 +144,7 @@ export const SurgeSimulator: React.FC = () => {
     if (!selectedEventId || isResetting || isSimulating) return;
     try {
       setIsResetting(true);
-      await axios.post(`/api/v1/events/${selectedEventId}/reset-demo`);
+      await axios.post(`${API_BASE_URL}/events/${selectedEventId}/reset-demo`);
       await fetchSeats(selectedEventId);
       setHeldCount(0);
       setBookedCount(0);
@@ -189,7 +190,7 @@ export const SurgeSimulator: React.FC = () => {
 
     // Surge auto-scaling load
     try {
-      axios.post('/api/v1/cluster/simulate-load', { concurrentUsers: swarmSize * 4 }).catch(() => {});
+      axios.post(`${API_BASE_URL}/cluster/simulate-load`, { concurrentUsers: swarmSize * 4 }).catch(() => {});
     } catch {}
 
     // Calculate dynamic K8s Pod scaling estimate
@@ -236,7 +237,7 @@ export const SurgeSimulator: React.FC = () => {
       const startTime = performance.now();
 
       try {
-        const holdRes = await axios.post(`/api/v1/seats/${targetSeat.id}/hold`, {
+        const holdRes = await axios.post(`${API_BASE_URL}/seats/${targetSeat.id}/hold`, {
           userId: simUser.userId,
           eventId: selectedEventId,
         });
@@ -268,7 +269,7 @@ export const SurgeSimulator: React.FC = () => {
 
             const bookStart = performance.now();
             try {
-              await axios.post(`/api/v1/seats/${targetSeat.id}/confirm`, {
+              await axios.post(`${API_BASE_URL}/seats/${targetSeat.id}/confirm`, {
                 userId: simUser.userId,
                 amount: targetSeat.basePrice,
               });

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api from '../services/api';
+import api, { API_ORIGIN } from '../services/api';
 import {
   Activity,
   Database,
@@ -27,7 +27,7 @@ export const AdminPage: React.FC = () => {
     setIsLoading(true);
     try {
       const [healthRes, eventsRes] = await Promise.all([
-        axios.get('/health'),
+        axios.get(`${API_ORIGIN}/health`),
         api.get('/events'),
       ]);
       setHealth(healthRes.data);
